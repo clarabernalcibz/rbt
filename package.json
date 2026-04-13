@@ -1,0 +1,11 @@
+{
+  "name": "toposaas",
+  "version": "1.0.0",
+  "description": "TopoSaaS — Ruiz Bernal Topografía SAS",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

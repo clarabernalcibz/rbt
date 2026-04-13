@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TopoSaaS — Ruiz Bernal Topografía SAS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --teal:#1D9E75;--teal-l:#E1F5EE;--teal-d:#0F6E56;
+  --purp:#534AB7;--purp-l:#EEEDFE;--purp-d:#3C3489;
+  --amber:#BA7517;--amber-l:#FAEEDA;
+  --gray:#444441;--gray-l:#F1EFE8;
+  --red:#E24B4A;--red-l:#FCEBEB;
+  --white:#ffffff;--bg:#f8f8f6;
+  --border:#e0ded6;--text:#2c2c2a;--muted:#888780;
+  --radius:10px;--radius-lg:14px;
+  --shadow:0 1px 4px rgba(0,0,0,0.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;font-size:14px;color:var(--text);background:var(--bg);min-height:100vh}
+input,select,textarea,button{font-family:inherit;font-size:14px}
+button{cursor:pointer}
+
+/* AUTH */
+#auth-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,var(--teal-l) 0%,var(--purp-l) 100%)}
+.auth-card{background:var(--white);border-radius:var(--radius-lg);padding:40px;width:380px;box-shadow:0 4px 24px rgba(0,0,0,0.10)}
+.auth-logo{text-align:center;margin-bottom:28px}
+.auth-logo .logo-icon{width:56px;height:56px;background:var(--teal);border-radius:14px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px}
+.auth-logo .logo-icon svg{width:28px;height:28px;fill:white}
+.auth-logo h1{font-size:22px;font-weight:700;color:var(--text)}
+.auth-logo p{font-size:12px;color:var(--muted);margin-top:2px}
+.auth-tabs{display:flex;gap:4px;background:var(--gray-l);border-radius:8px;padding:4px;margin-bottom:24px}
+.auth-tab{flex:1;padding:8px;border:none;background:transparent;border-radius:6px;font-weight:500;color:var(--muted);transition:all .2s}
+.auth-tab.active{background:var(--white);color:var(--teal);box-shadow:var(--shadow)}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em}
+.form-group input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--white);color:var(--text);transition:border .2s}
+.form-group input:focus{outline:none;border-color:var(--teal)}
+.btn-primary{width:100%;padding:11px;background:var(--teal);color:white;border:none;border-radius:var(--radius);font-weight:600;font-size:14px;transition:background .2s}
+.btn-primary:hover{background:var(--teal-d)}
+.btn-primary:disabled{opacity:.6;cursor:not-allowed}
+.auth-error{background:var(--red-l);color:var(--red);border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:14px;display:none}
+.auth-lockout{background:var(--amber-l);color:var(--amber);border-radius:8px;padding:8px 12px;font-size:12px;margin-bottom:10px;display:none;text-align:center}
+
+/* LAYOUT */
+#app{display:none;min-height:100vh}
+.sidebar{width:220px;background:var(--white);border-right:1px solid var(--border);position:fixed;top:0;left:0;height:100vh;display:flex;flex-direction:column;z-index:100}
+.sidebar-logo{padding:20px 16px 16px;border-bottom:1px solid var(--border)}
+.sidebar-logo .s-name{font-size:15px;font-weight:700;color:var(--text)}
+.sidebar-logo .s-sub{font-size:11px;color:var(--muted)}
+.sidebar-nav{flex:1;padding:12px 8px;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--muted);font-weight:500;margin-bottom:2px;border:none;background:transparent;width:100%;text-align:left;cursor:pointer;transition:all .2s}
+.nav-item:hover{background:var(--gray-l);color:var(--text)}
+.nav-item.active{background:var(--teal-l);color:var(--teal)}
+.nav-item svg{width:16px;height:16px;flex-shrink:0}
+.nav-section{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:12px 12px 4px}
+.sidebar-footer{padding:12px 8px;border-top:1px solid var(--border)}
+.user-info{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:var(--teal-l);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--teal);flex-shrink:0}
+.user-name{font-size:13px;font-weight:500;color:var(--text)}
+.user-role{font-size:11px;color:var(--muted)}
+.btn-logout{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;color:var(--muted);background:transparent;border:none;width:100%;font-size:13px;margin-top:4px;transition:all .2s}
+.btn-logout:hover{background:var(--red-l);color:var(--red)}
+.main-content{margin-left:220px;padding:28px;min-height:100vh}
+.page{display:none}
+.page.active{display:block}
+.page-header{margin-bottom:24px}
+.page-header h2{font-size:22px;font-weight:700;color:var(--text)}
+.page-header p{font-size:13px;color:var(--muted);margin-top:3px}
+
+/* CARDS */
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;box-shadow:var(--shadow)}
+.card-sm{padding:14px 16px}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.stat-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.stat-val{font-size:26px;font-weight:700;color:var(--text)}
+.stat-label{font-size:11px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.03em}
+.stat-card.teal .stat-val{color:var(--teal)}
+.stat-card.purp .stat-val{color:var(--purp)}
+.stat-card.amber .stat-val{color:var(--amber)}
+
+/* BUTTONS */
+.btn{padding:8px 16px;border-radius:var(--radius);font-weight:500;border:1px solid var(--border);background:var(--white);color:var(--text);transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--gray-l)}
+.btn-teal{background:var(--teal);color:white;border-color:var(--teal)}
+.btn-teal:hover{background:var(--teal-d);border-color:var(--teal-d)}
+.btn-purp{background:var(--purp);color:white;border-color:var(--purp)}
+.btn-purp:hover{background:var(--purp-d);border-color:var(--purp-d)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-danger{background:var(--red-l);color:var(--red);border-color:var(--red)}
+
+/* BADGES */
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-activo{background:var(--teal-l);color:var(--teal-d)}
+.badge-entregado{background:var(--purp-l);color:var(--purp-d)}
+.badge-archivado{background:var(--gray-l);color:var(--gray)}
+.badge-ok{background:var(--teal-l);color:var(--teal-d)}
+.badge-err{background:var(--red-l);color:var(--red)}
+
+/* PROGRESS */
+.progress-bar{height:8px;background:var(--gray-l);border-radius:4px;overflow:hidden}
+.progress-fill{height:100%;background:var(--teal);border-radius:4px;transition:width .4s}
+
+/* VIEW TOGGLE */
+.view-toggle{display:flex;background:var(--gray-l);border-radius:8px;padding:3px;gap:2px}
+.view-btn{padding:6px 12px;border:none;background:transparent;border-radius:6px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .2s}
+.view-btn.active{background:var(--white);color:var(--teal);box-shadow:var(--shadow)}
+
+/* PROJECTS GRID */
+.projects-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.project-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;cursor:pointer;transition:all .2s;box-shadow:var(--shadow)}
+.project-card:hover{border-color:var(--teal);box-shadow:0 4px 16px rgba(29,158,117,0.12)}
+.project-card .pc-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
+.project-card .pc-name{font-size:14px;font-weight:600;color:var(--text);line-height:1.3}
+.project-card .pc-meta{font-size:11px;color:var(--muted);margin-bottom:12px;line-height:1.6}
+.project-card .pc-pct{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+
+/* KANBAN */
+.kanban-board{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.kanban-col{background:var(--gray-l);border-radius:var(--radius-lg);padding:12px;min-height:300px;border:2px solid transparent;transition:all .2s}
+.kanban-col.drag-over{background:var(--teal-l);border-color:var(--teal)}
+.kanban-col-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.kanban-col-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.kanban-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:8px;cursor:grab;box-shadow:var(--shadow);transition:all .2s}
+.kanban-card:hover{border-color:var(--teal)}
+.kanban-card.dragging{opacity:.4}
+
+/* PROJECT DETAIL TABS */
+.tab-bar{display:flex;gap:2px;background:var(--gray-l);border-radius:8px;padding:4px;margin-bottom:20px}
+.tab-btn{flex:1;padding:7px 10px;border:none;background:transparent;border-radius:6px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .2s;text-align:center}
+.tab-btn.active{background:var(--white);color:var(--teal);box-shadow:var(--shadow)}
+.proj-tab-panel{display:none}
+.proj-tab-panel.active{display:block}
+
+/* DOCUMENT UPLOAD */
+.drop-zone{border:2px dashed var(--border);border-radius:var(--radius-lg);padding:36px 20px;text-align:center;cursor:pointer;transition:all .2s;background:var(--white)}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--teal);background:var(--teal-l)}
+.drop-zone p{font-size:13px;color:var(--muted);margin-top:8px}
+.doc-result{background:var(--purp-l);border:1px solid var(--purp-l);border-radius:var(--radius);padding:14px;margin-top:14px}
+.doc-result pre{font-size:11px;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow-y:auto;font-family:monospace;color:var(--purp-d)}
+
+/* CLIENTS */
+.clients-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+
+/* FORMS */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-field{display:flex;flex-direction:column;gap:5px}
+.form-field label{font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.form-field input,.form-field select,.form-field textarea{padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--white);color:var(--text);transition:border .2s}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{outline:none;border-color:var(--teal)}
+.form-field.full{grid-column:1/-1}
+.form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+
+/* SLIDERS */
+.slider-group{margin-bottom:14px}
+.slider-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.slider-label{font-size:13px;font-weight:500;color:var(--text)}
+.slider-pct{font-size:13px;font-weight:700;color:var(--teal)}
+input[type=range]{width:100%;height:6px;border-radius:3px;background:var(--gray-l);outline:none;border:none;padding:0;accent-color:var(--teal)}
+
+/* TABLE */
+.data-table{width:100%;border-collapse:collapse}
+.data-table th{text-align:left;padding:10px 12px;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;border-bottom:2px solid var(--border);background:var(--gray-l)}
+.data-table td{padding:11px 12px;border-bottom:1px solid var(--border);font-size:13px;color:var(--text)}
+.data-table tr:hover td{background:var(--teal-l)}
+.data-table tr:last-child td{border-bottom:none}
+
+/* CALCULATOR */
+.calc-section{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;margin-bottom:16px}
+.calc-section h3{font-size:14px;font-weight:600;color:var(--text);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.vertices-table{width:100%;border-collapse:collapse;font-size:12px}
+.vertices-table th{background:var(--teal);color:white;padding:7px 8px;text-align:center;font-size:11px;font-weight:500}
+.vertices-table td{padding:4px;border:1px solid var(--border);text-align:center}
+.vertices-table td input{width:100%;border:none;background:transparent;text-align:center;padding:3px;font-size:12px;color:var(--text)}
+.vertices-table td input:focus{background:var(--teal-l);outline:none;border-radius:3px}
+.vertices-table tr:nth-child(even) td{background:var(--gray-l)}
+.result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.result-item .ri-label{font-size:11px;color:var(--teal-d);font-weight:500;text-transform:uppercase}
+.result-item .ri-val{font-size:16px;font-weight:700;color:var(--teal-d);margin-top:2px}
+.coords-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}
+.coords-table th{background:var(--purp);color:white;padding:7px 10px;text-align:center;font-size:11px}
+.coords-table td{padding:7px 10px;border:1px solid var(--border);text-align:center}
+.coords-table tr:nth-child(even) td{background:var(--purp-l)}
+
+/* QUOTER */
+.quote-items{width:100%;border-collapse:collapse;margin-bottom:12px}
+.quote-items th{background:var(--amber-l);color:var(--amber);padding:8px 10px;text-align:left;font-size:11px;font-weight:600;text-transform:uppercase}
+.quote-items td{padding:6px;border-bottom:1px solid var(--border)}
+.quote-items td input{width:100%;border:1px solid var(--border);border-radius:6px;padding:5px 7px;font-size:12px}
+.quote-items td input:focus{outline:none;border-color:var(--amber)}
+.quote-totals{background:var(--amber-l);border-radius:var(--radius);padding:14px 16px}
+.qt-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:13px}
+.qt-total{font-size:20px;font-weight:700;color:var(--amber)}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--white);border-radius:var(--radius-lg);padding:28px;width:600px;max-height:90vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,0.15)}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.modal-header h3{font-size:17px;font-weight:700;color:var(--text)}
+.modal-close{background:none;border:none;font-size:20px;color:var(--muted);cursor:pointer;padding:4px;border-radius:6px}
+.modal-close:hover{background:var(--gray-l);color:var(--text)}
+
+/* TOAST */
+#toast{position:fixed;bottom:24px;right:24px;background:var(--gray);color:white;padding:12px 20px;border-radius:10px;font-size:13px;z-index:999;display:none;box-shadow:0 4px 16px rgba(0,0,0,0.2)}
+#toast.ok{background:var(--teal)}
+#toast.err{background:var(--red)}
+
+/* LOADING */
+.spinner{display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--teal);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-full{display:flex;align-items:center;justify-content:center;padding:60px;flex-direction:column;gap:12px;color:var(--muted)}
+
+/* LANG */
+.lang-btn{position:fixed;top:14px;right:16px;background:var(--white);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600;color:var(--muted);z-index:300;cursor:pointer}
+.lang-btn:hover{background:var(--gray-l)}
+
+/* PRINT */
+@media print{
+  body>*:not(#print-report){display:none!important}
+  #print-report{display:block!important;padding:24px;font-family:'Segoe UI',Arial,sans-serif;font-size:13px}
+  .print-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;padding-bottom:16px;border-bottom:2px solid #1D9E75}
+  .print-header h1{font-size:20px;margin-bottom:4px}
+  .print-section h3{font-size:13px;font-weight:700;text-transform:uppercase;margin:18px 0 10px;color:#0F6E56}
+  .print-table{width:100%;border-collapse:collapse;margin-bottom:12px}
+  .print-table td{padding:6px 8px;border-bottom:1px solid #eee}
+  .print-table td:first-child{color:#888;width:180px}
+  .print-bar{height:6px;background:#eee;border-radius:3px;overflow:hidden;display:inline-block;width:160px;vertical-align:middle}
+  .print-bar-fill{height:100%;background:#1D9E75;border-radius:3px}
+  .print-footer{margin-top:40px;font-size:10px;color:#aaa;text-align:center;border-top:1px solid #eee;padding-top:12px}
+}
+#print-report{display:none}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .projects-grid{grid-template-columns:repeat(2,1fr)}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .clients-grid{grid-template-columns:repeat(2,1fr)}
+  .kanban-board{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<button class="lang-btn" onclick="toggleLang()" id="lang-btn">EN</button>
+<div id="toast"></div>
+<div id="print-report"></div>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+      <h1>TopoSaaS</h1>
+      <p>Ruiz Bernal Topografía SAS</p>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="showTab('login')" id="tab-login" data-es="Iniciar sesión" data-en="Sign in">Iniciar sesión</button>
+      <button class="auth-tab" onclick="showTab('register')" id="tab-register" data-es="Registrarse" data-en="Register">Registrarse</button>
+    </div>
+    <div id="auth-lockout" class="auth-lockout"></div>
+    <div id="auth-error" class="auth-error"></div>
+    <div id="form-login">
+      <div class="form-group">
+        <label data-es="Correo electrónico" data-en="Email">Correo electrónico</label>
+        <input type="email" id="login-email" placeholder="correo@empresa.com" maxlength="254"/>
+      </div>
+      <div class="form-group">
+        <label data-es="Contraseña" data-en="Password">Contraseña</label>
+        <input type="password" id="login-pass" placeholder="••••••••" maxlength="128" onkeydown="if(event.key==='Enter')doLogin()"/>
+      </div>
+      <button class="btn-primary" onclick="doLogin()" id="btn-login" data-es="Iniciar sesión" data-en="Sign in">Iniciar sesión</button>
+    </div>
+    <div id="form-register" style="display:none">
+      <div class="form-group">
+        <label data-es="Nombre completo" data-en="Full name">Nombre completo</label>
+        <input type="text" id="reg-name" placeholder="Clara Bernal" maxlength="100"/>
+      </div>
+      <div class="form-group">
+        <label data-es="Empresa" data-en="Company">Empresa</label>
+        <input type="text" id="reg-org" placeholder="Ruiz Bernal Topografía SAS" maxlength="200"/>
+      </div>
+      <div class="form-group">
+        <label data-es="Correo electrónico" data-en="Email">Correo electrónico</label>
+        <input type="email" id="reg-email" placeholder="correo@empresa.com" maxlength="254"/>
+      </div>
+      <div class="form-group">
+        <label data-es="Contraseña" data-en="Password">Contraseña</label>
+        <input type="password" id="reg-pass" placeholder="••••••••" maxlength="128"/>
+      </div>
+      <button class="btn-primary" onclick="doRegister()" id="btn-register" data-es="Crear cuenta" data-en="Create account">Crear cuenta</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="s-name">TopoSaaS</div>
+      <div class="s-sub">Ruiz Bernal Topografía SAS</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section" data-es="Principal" data-en="Main">Principal</div>
+      <button class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        <span data-es="Dashboard" data-en="Dashboard">Dashboard</span>
+      </button>
+      <button class="nav-item" onclick="showPage('projects')" id="nav-projects">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <span data-es="Proyectos" data-en="Projects">Proyectos</span>
+      </button>
+      <button class="nav-item" onclick="showPage('clients');loadClients()" id="nav-clients">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span data-es="Clientes" data-en="Clients">Clientes</span>
+      </button>
+      <div class="nav-section" data-es="Herramientas" data-en="Tools">Herramientas</div>
+      <button class="nav-item" onclick="showPage('calculator')" id="nav-calculator">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="12" y2="14"/></svg>
+        <span data-es="Calculadora" data-en="Calculator">Calculadora</span>
+      </button>
+      <button class="nav-item" onclick="showPage('quoter')" id="nav-quoter">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+        <span data-es="Cotizador" data-en="Quoter">Cotizador</span>
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="user-avatar">RB</div>
+        <div>
+          <div class="user-name" id="user-name">Usuario</div>
+          <div class="user-role" id="user-role">owner</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span data-es="Cerrar sesión" data-en="Sign out">Cerrar sesión</span>
+      </button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <h2 data-es="Panel de control" data-en="Dashboard">Panel de control</h2>
+        <p data-es="Resumen de tu actividad" data-en="Activity summary">Resumen de tu actividad</p>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card teal"><div class="stat-val" id="stat-total">0</div><div class="stat-label" data-es="Proyectos totales" data-en="Total projects">Proyectos totales</div></div>
+        <div class="stat-card"><div class="stat-val" id="stat-activos">0</div><div class="stat-label" data-es="Activos" data-en="Active">Activos</div></div>
+        <div class="stat-card purp"><div class="stat-val" id="stat-entregados">0</div><div class="stat-label" data-es="Entregados" data-en="Delivered">Entregados</div></div>
+        <div class="stat-card amber"><div class="stat-val" id="stat-promedio">0%</div><div class="stat-label" data-es="Avance promedio" data-en="Avg. progress">Avance promedio</div></div>
+      </div>
+      <div class="card">
+        <h3 style="font-size:14px;font-weight:600;margin-bottom:16px" data-es="Proyectos recientes" data-en="Recent projects">Proyectos recientes</h3>
+        <div id="dash-projects-list"><div class="loading-full"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+
+    <!-- PROJECTS -->
+    <div class="page" id="page-projects">
+      <div class="page-header" style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <h2 data-es="Proyectos" data-en="Projects">Proyectos</h2>
+          <p id="projects-count"></p>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <div class="view-toggle">
+            <button class="view-btn active" id="view-grid-btn" onclick="toggleProjectView('grid')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+              Grid
+            </button>
+            <button class="view-btn" id="view-kanban-btn" onclick="toggleProjectView('kanban')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="5" height="18"/><rect x="10" y="3" width="5" height="12"/><rect x="17" y="3" width="5" height="15"/></svg>
+              Kanban
+            </button>
+          </div>
+          <button class="btn btn-teal" onclick="openProjectModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span data-es="Nuevo proyecto" data-en="New project">Nuevo proyecto</span>
+          </button>
+        </div>
+      </div>
+      <div id="projects-grid" class="projects-grid">
+        <div class="loading-full" style="grid-column:1/-1"><div class="spinner"></div></div>
+      </div>
+      <div id="projects-kanban" class="kanban-board" style="display:none">
+        <div class="kanban-col" id="kcol-activo" ondragover="kanbanDragOver(event)" ondragleave="kanbanDragLeave(event)" ondrop="kanbanDrop(event,'activo')">
+          <div class="kanban-col-header">
+            <span class="kanban-col-title" style="color:var(--teal-d)" data-es="Activo" data-en="Active">Activo</span>
+            <span class="badge badge-activo" id="k-count-activo">0</span>
+          </div>
+          <div id="kanban-activo"></div>
+        </div>
+        <div class="kanban-col" id="kcol-entregado" ondragover="kanbanDragOver(event)" ondragleave="kanbanDragLeave(event)" ondrop="kanbanDrop(event,'entregado')">
+          <div class="kanban-col-header">
+            <span class="kanban-col-title" style="color:var(--purp-d)" data-es="Entregado" data-en="Delivered">Entregado</span>
+            <span class="badge badge-entregado" id="k-count-entregado">0</span>
+          </div>
+          <div id="kanban-entregado"></div>
+        </div>
+        <div class="kanban-col" id="kcol-archivado" ondragover="kanbanDragOver(event)" ondragleave="kanbanDragLeave(event)" ondrop="kanbanDrop(event,'archivado')">
+          <div class="kanban-col-header">
+            <span class="kanban-col-title" style="color:var(--gray)" data-es="Archivado" data-en="Archived">Archivado</span>
+            <span class="badge badge-archivado" id="k-count-archivado">0</span>
+          </div>
+          <div id="kanban-archivado"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROJECT DETAIL -->
+    <div class="page" id="page-project-detail">
+      <div class="page-header" style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+        <button class="btn btn-sm" onclick="showPage('projects')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+          <span data-es="Volver" data-en="Back">Volver</span>
+        </button>
+        <div>
+          <h2 id="detail-name">Proyecto</h2>
+          <p id="detail-meta" style="font-size:12px;color:var(--muted)"></p>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+          <button class="btn btn-sm" onclick="generatePDF()" title="Generar informe PDF">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            PDF
+          </button>
+          <span id="detail-status-badge" class="badge badge-activo">Activo</span>
+          <select id="detail-status-select" onchange="updateProjectStatus()" style="font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--white)">
+            <option value="activo">Activo</option>
+            <option value="entregado">Entregado</option>
+            <option value="archivado">Archivado</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 340px;gap:20px">
+        <div>
+          <div class="tab-bar">
+            <button class="tab-btn proj-tab-btn active" id="ptab-progress" onclick="showProjectTab('progress')" data-es="Avance" data-en="Progress">Avance</button>
+            <button class="tab-btn proj-tab-btn" id="ptab-history" onclick="showProjectTab('history')" data-es="Historial cálculos" data-en="Calc history">Historial cálculos</button>
+            <button class="tab-btn proj-tab-btn" id="ptab-docs" onclick="showProjectTab('docs')" data-es="Documentos IA" data-en="AI Documents">Documentos IA</button>
+          </div>
+
+          <!-- TAB: PROGRESS -->
+          <div class="proj-tab-panel active" id="ppanel-progress">
+            <div class="calc-section">
+              <h3 data-es="Avance por etapa" data-en="Progress by stage">Avance por etapa</h3>
+              <div id="progress-sliders"></div>
+              <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                  <span style="font-weight:600;font-size:14px" data-es="Avance total" data-en="Total progress">Avance total</span>
+                  <span id="total-pct" style="font-size:22px;font-weight:700;color:var(--teal)">0%</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" id="total-bar" style="width:0%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB: HISTORY -->
+          <div class="proj-tab-panel" id="ppanel-history">
+            <div class="calc-section">
+              <h3 data-es="Historial de cálculos guardados" data-en="Saved calculations">Historial de cálculos guardados</h3>
+              <div id="calc-history-list"><div class="loading-full"><div class="spinner"></div></div></div>
+            </div>
+          </div>
+
+          <!-- TAB: AI DOCUMENTS -->
+          <div class="proj-tab-panel" id="ppanel-docs">
+            <div class="calc-section">
+              <h3 data-es="Lector de documentos con IA" data-en="AI document reader">Lector de documentos con IA</h3>
+              <p style="font-size:12px;color:var(--muted);margin-bottom:16px" data-es="Sube escrituras, resoluciones IGAC, memorias técnicas o planos para extraer datos automáticamente." data-en="Upload deeds, IGAC resolutions, or technical documents to extract data automatically.">Sube escrituras, resoluciones IGAC, memorias técnicas o planos para extraer datos automáticamente.</p>
+              <div class="form-field" style="margin-bottom:16px">
+                <label data-es="Tipo de extracción" data-en="Extraction type">Tipo de extracción</label>
+                <select id="doc-extract-type">
+                  <option value="project" data-es="Datos del proyecto (catastral, municipio, cliente)" data-en="Project data (cadastral, municipality, client)">Datos del proyecto (catastral, municipio, cliente)</option>
+                  <option value="coordinates" data-es="Coordenadas y vértices" data-en="Coordinates and vertices">Coordenadas y vértices</option>
+                </select>
+              </div>
+              <div class="drop-zone" id="doc-drop-zone"
+                ondragover="docDragOver(event)" ondragleave="docDragLeave(event)" ondrop="docDrop(event)"
+                onclick="document.getElementById('doc-file-input').click()">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="13" x2="12" y2="17"/><line x1="10" y1="15" x2="14" y2="15"/></svg>
+                <p data-es="Arrastra aquí o haz clic para seleccionar" data-en="Drag here or click to select">Arrastra aquí o haz clic para seleccionar</p>
+                <p style="font-size:11px;margin-top:4px" data-es="PDF, PNG, JPG, WEBP — máx. 10 MB" data-en="PDF, PNG, JPG, WEBP — max 10 MB">PDF, PNG, JPG, WEBP — máx. 10 MB</p>
+              </div>
+              <input type="file" id="doc-file-input" accept=".pdf,.png,.jpg,.jpeg,.webp" style="display:none" onchange="uploadDocument()"/>
+              <div id="doc-loading" style="display:none;padding:20px;text-align:center;gap:10px;flex-direction:column;align-items:center">
+                <div class="spinner"></div>
+                <p style="font-size:12px;color:var(--muted)" data-es="Analizando documento con IA..." data-en="Analyzing document with AI...">Analizando documento con IA...</p>
+              </div>
+              <div class="doc-result" id="doc-result" style="display:none">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                  <span style="font-size:12px;font-weight:600;color:var(--purp-d)" data-es="Datos extraídos" data-en="Extracted data">Datos extraídos</span>
+                  <button class="btn btn-sm btn-teal" id="doc-apply-btn" onclick="applyDocDataToProject()" style="display:none" data-es="Aplicar al proyecto" data-en="Apply to project">Aplicar al proyecto</button>
+                </div>
+                <pre id="doc-result-pre"></pre>
+              </div>
+              <p style="font-size:11px;color:var(--muted);margin-top:12px">
+                ⚠️ <span data-es="Requiere despliegue en Netlify con variable CLAUDE_API_KEY configurada." data-en="Requires Netlify deployment with CLAUDE_API_KEY variable set.">Requiere despliegue en Netlify con variable CLAUDE_API_KEY configurada.</span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR -->
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card card-sm">
+            <h4 style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;margin-bottom:12px" data-es="Información del proyecto" data-en="Project info">Información del proyecto</h4>
+            <table style="width:100%;font-size:12px">
+              <tr><td style="color:var(--muted);padding:4px 0" data-es="Catastral" data-en="Cadastral">Catastral</td><td style="text-align:right;font-weight:500" id="info-catastral">—</td></tr>
+              <tr><td style="color:var(--muted);padding:4px 0" data-es="Municipio" data-en="Municipality">Municipio</td><td style="text-align:right;font-weight:500" id="info-municipio">—</td></tr>
+              <tr><td style="color:var(--muted);padding:4px 0" data-es="Normativa" data-en="Regulation">Normativa</td><td style="text-align:right;font-weight:500" id="info-norma">—</td></tr>
+              <tr><td style="color:var(--muted);padding:4px 0" data-es="Cliente" data-en="Client">Cliente</td><td style="text-align:right;font-weight:500" id="info-cliente">—</td></tr>
+              <tr><td style="color:var(--muted);padding:4px 0" data-es="Creado" data-en="Created">Creado</td><td style="text-align:right;font-weight:500" id="info-fecha">—</td></tr>
+            </table>
+          </div>
+          <div class="card card-sm">
+            <h4 style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;margin-bottom:10px" data-es="Normativa aplicable" data-en="Applicable regulations">Normativa aplicable</h4>
+            <div style="font-size:11px;line-height:1.8;color:var(--muted)">
+              <div style="color:var(--purp);font-weight:500">Res. IGAC 643/2018</div>
+              <div id="info-local-norm" style="color:var(--teal);font-weight:500;margin-top:2px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLIENTS -->
+    <div class="page" id="page-clients">
+      <div class="page-header" style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <h2 data-es="Clientes" data-en="Clients">Clientes</h2>
+          <p id="clients-count"></p>
+        </div>
+        <button class="btn btn-teal" onclick="openClientModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span data-es="Nuevo cliente" data-en="New client">Nuevo cliente</span>
+        </button>
+      </div>
+      <div id="clients-grid" class="clients-grid">
+        <div class="loading-full" style="grid-column:1/-1"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- CALCULATOR -->
+    <div class="page" id="page-calculator">
+      <div class="page-header">
+        <h2 data-es="Calculadora geodésica" data-en="Geodetic calculator">Calculadora geodésica</h2>
+        <p data-es="Poligonal cerrada — Res. IGAC 643/2018 / MAGNA-SIRGAS" data-en="Closed polygon — Res. IGAC 643/2018 / MAGNA-SIRGAS">Poligonal cerrada — Res. IGAC 643/2018 / MAGNA-SIRGAS</p>
+      </div>
+      <div class="calc-section">
+        <h3 data-es="Datos del proyecto" data-en="Project data">Datos del proyecto</h3>
+        <div class="form-grid">
+          <div class="form-field"><label>Tipo de ángulo</label><select id="calc-tipo"><option value="D">Derecha (D)</option><option value="I">Izquierda (I)</option></select></div>
+          <div class="form-field"><label>Punto inicial</label><input type="text" id="calc-punto-ini" value="GPS2" maxlength="20"/></div>
+          <div class="form-field"><label>Norte inicial (m)</label><input type="number" id="calc-norte-ini" value="2101382.875" step="0.001"/></div>
+          <div class="form-field"><label>Este inicial (m)</label><input type="number" id="calc-este-ini" value="4887662.314" step="0.001"/></div>
+          <div class="form-field"><label>Azimut °</label><input type="number" id="calc-az-g" value="3" min="0" max="359"/></div>
+          <div class="form-field"><label>Azimut ' "</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <input type="number" id="calc-az-m" value="2" min="0" max="59" placeholder="'"/>
+              <input type="number" id="calc-az-s" value="40" min="0" max="59.99" step="0.01" placeholder="''"/>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="calc-section">
+        <h3>Vértices de la poligonal</h3>
+        <div style="overflow-x:auto">
+          <table class="vertices-table" id="vtable">
+            <thead><tr>
+              <th>N°</th><th>Estación</th><th>Pto Obs</th>
+              <th>Ang °</th><th>Ang '</th><th>Ang "</th>
+              <th>Dist H (m)</th><th>Dec (auto)</th><th>Azimut (auto)</th>
+              <th>Proy N</th><th>Proy E</th>
+            </tr></thead>
+            <tbody id="vtbody"></tbody>
+          </table>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:10px">
+          <button class="btn btn-sm" onclick="addVertex()">+ Vértice</button>
+          <button class="btn btn-teal btn-sm" onclick="calcPoligonal()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Calcular
+          </button>
+          <button class="btn btn-sm" onclick="clearVertices()" style="margin-left:auto">Limpiar</button>
+        </div>
+      </div>
+      <div id="calc-results" style="display:none">
+        <div class="calc-section">
+          <h3>Resultados — Control de cierre</h3>
+          <div class="result-grid">
+            <div class="result-item"><div class="ri-label">Error angular</div><div class="ri-val" id="r-error-ang">—</div></div>
+            <div class="result-item"><div class="ri-label">Tolerancia</div><div class="ri-val" id="r-tolerancia">—</div></div>
+            <div class="result-item"><div class="ri-label">Estado</div><div class="ri-val" id="r-estado">—</div></div>
+            <div class="result-item"><div class="ri-label">Error lineal</div><div class="ri-val" id="r-error-lin">—</div></div>
+            <div class="result-item"><div class="ri-label">Precisión</div><div class="ri-val" id="r-precision">—</div></div>
+            <div class="result-item"><div class="ri-label">Vértices</div><div class="ri-val" id="r-nvert">—</div></div>
+          </div>
+        </div>
+        <div class="calc-section">
+          <h3>Coordenadas finales (Bowditch)</h3>
+          <table class="coords-table" id="coords-table">
+            <thead><tr><th>Vértice</th><th>Norte (m)</th><th>Este (m)</th><th>AutoCAD</th></tr></thead>
+            <tbody id="coords-body"></tbody>
+          </table>
+          <div style="display:flex;gap:10px;margin-top:12px">
+            <button class="btn btn-sm btn-purp" onclick="copyAutocad()">Copiar comandos AutoCAD</button>
+            <button class="btn btn-sm" onclick="saveCalcToSupabase()">Guardar en proyecto</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUOTER -->
+    <div class="page" id="page-quoter">
+      <div class="page-header">
+        <h2 data-es="Cotizador" data-en="Quoter">Cotizador</h2>
+        <p data-es="Genera propuestas comerciales en COP" data-en="Generate commercial proposals in COP">Genera propuestas comerciales en COP</p>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 340px;gap:20px">
+        <div>
+          <div class="calc-section">
+            <h3 data-es="Datos del cliente" data-en="Client data">Datos del cliente</h3>
+            <div class="form-grid">
+              <div class="form-field"><label>Cliente</label><input type="text" id="q-cliente" placeholder="Nombre del cliente" maxlength="200"/></div>
+              <div class="form-field"><label>Tipo de trabajo</label><input type="text" id="q-trabajo" placeholder="Levantamiento predial" maxlength="200"/></div>
+              <div class="form-field"><label>Municipio</label><input type="text" id="q-municipio" maxlength="100"/></div>
+              <div class="form-field"><label>Fecha</label><input type="date" id="q-fecha"/></div>
+              <div class="form-field full"><label>Validez (días)</label><input type="number" id="q-validez" value="30" style="width:120px" min="1" max="365"/></div>
+            </div>
+          </div>
+          <div class="calc-section">
+            <h3>Ítems de la cotización</h3>
+            <table class="quote-items" id="quote-table">
+              <thead><tr><th>Descripción</th><th>Unidad</th><th>Cant.</th><th>Precio unit. COP</th><th></th></tr></thead>
+              <tbody id="quote-body"></tbody>
+            </table>
+            <button class="btn btn-sm" onclick="addQuoteItem()" style="margin-top:8px">+ Ítem</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card card-sm">
+            <h4 style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;margin-bottom:12px">AIU</h4>
+            <div class="form-field" style="margin-bottom:10px">
+              <label>AIU %</label>
+              <input type="number" id="q-aiu" value="25" min="0" max="100" step="1" oninput="calcQuote()" style="width:100px"/>
+            </div>
+            <div class="quote-totals">
+              <div class="qt-row"><span>Subtotal</span><span id="qt-sub">$ 0</span></div>
+              <div class="qt-row"><span>AIU</span><span id="qt-aiu">$ 0</span></div>
+              <div class="qt-row" style="border-top:1px solid var(--amber);margin-top:6px;padding-top:6px">
+                <span style="font-weight:600">Total</span>
+                <span class="qt-total" id="qt-total">$ 0</span>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-teal" onclick="generateQuotePrompt()" style="width:100%">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Generar propuesta con Claude
+          </button>
+          <button class="btn btn-sm" onclick="saveQuote()" style="width:100%">Guardar cotización</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- PROJECT MODAL -->
+<div class="modal-overlay" id="project-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 data-es="Nuevo proyecto" data-en="New project">Nuevo proyecto</h3>
+      <button class="modal-close" onclick="closeProjectModal()">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-field full"><label>Nombre del proyecto</label><input type="text" id="pm-name" placeholder="GUATAVITA_FONNEGRA" maxlength="200"/></div>
+      <div class="form-field"><label>Código catastral</label><input type="text" id="pm-catastral" placeholder="50N-20239468" maxlength="50"/></div>
+      <div class="form-field"><label>Municipio</label><input type="text" id="pm-municipio" maxlength="100"/></div>
+      <div class="form-field"><label>Departamento</label><input type="text" id="pm-dpto" maxlength="100"/></div>
+      <div class="form-field"><label>Normativa local</label><input type="text" id="pm-norma" placeholder="Res. UAECD 073" maxlength="100"/></div>
+      <div class="form-field"><label>Email del cliente</label><input type="email" id="pm-email" maxlength="254"/></div>
+      <div class="form-field full"><label>Nombre del cliente</label><input type="text" id="pm-cliente" maxlength="200"/></div>
+      <div class="form-field full"><label>Notas</label><textarea id="pm-notas" rows="3" style="resize:vertical" maxlength="2000"></textarea></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeProjectModal()">Cancelar</button>
+      <button class="btn btn-teal" onclick="saveProject()">Crear proyecto</button>
+    </div>
+  </div>
+</div>
+
+<!-- CLIENT MODAL -->
+<div class="modal-overlay" id="client-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 data-es="Nuevo cliente" data-en="New client">Nuevo cliente</h3>
+      <button class="modal-close" onclick="closeClientModal()">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-field full"><label>Nombre completo / Razón social</label><input type="text" id="cm-name" placeholder="Nombre del cliente" maxlength="200"/></div>
+      <div class="form-field"><label>Email</label><input type="email" id="cm-email" maxlength="254"/></div>
+      <div class="form-field"><label>Teléfono</label><input type="tel" id="cm-phone" maxlength="20"/></div>
+      <div class="form-field"><label>Cédula / NIT</label><input type="text" id="cm-id" maxlength="20"/></div>
+      <div class="form-field full"><label>Dirección</label><input type="text" id="cm-address" maxlength="300"/></div>
+      <div class="form-field full"><label>Notas</label><textarea id="cm-notes" rows="3" style="resize:vertical" maxlength="2000"></textarea></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeClientModal()">Cancelar</button>
+      <button class="btn btn-teal" onclick="saveClient()">Guardar cliente</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── SECURITY HELPERS ──────────────────────────────────────────────────
+function esc(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// Rate limiting: max 5 auth attempts per 5-min window → 5-min lockout
+const AUTH_MAX=5, AUTH_WIN=5*60*1000, AUTH_LOCK=5*60*1000;
+let authAttempts=[], authLockedUntil=0;
+
+function checkAuthRate(){
+  const now=Date.now();
+  if(now<authLockedUntil){
+    const s=Math.ceil((authLockedUntil-now)/1000);
+    document.getElementById('auth-lockout').textContent=`Demasiados intentos. Espera ${s}s`;
+    document.getElementById('auth-lockout').style.display='block';
+    return false;
+  }
+  authAttempts=authAttempts.filter(t=>now-t<AUTH_WIN);
+  if(authAttempts.length>=AUTH_MAX){
+    authLockedUntil=now+AUTH_LOCK;
+    document.getElementById('auth-lockout').textContent='Cuenta bloqueada 5 min por múltiples intentos fallidos.';
+    document.getElementById('auth-lockout').style.display='block';
+    return false;
+  }
+  return true;
+}
+
+function recordAuthFail(){
+  authAttempts.push(Date.now());
+}
+
+// ── SUPABASE ──────────────────────────────────────────────────────────
+const SUPA_URL='https://gdmkatzfeatdmjkskwxu.supabase.co';
+const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdkbWthdHpmZWF0ZG1qa3Nrd3h1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2ODQ0NjYsImV4cCI6MjA5MTI2MDQ2Nn0.daFYCOtSFc1wZAsA3At-Xpx3QhB15Gjk4M34IKPpZuE';
+const sb=supabase.createClient(SUPA_URL,SUPA_KEY,{
+  auth:{persistSession:true,autoRefreshToken:true,storage:localStorage}
+});
+
+// ── STATE ─────────────────────────────────────────────────────────────
+let currentUser=null, currentProfile=null, currentProject=null;
+let projects=[], clients=[], lang='es', vtxCount=0, quoteRows=0;
+let projectView='grid', draggedProjectId=null;
+
+// ── LANGUAGE ──────────────────────────────────────────────────────────
+function toggleLang(){
+  lang=lang==='es'?'en':'es';
+  document.getElementById('lang-btn').textContent=lang==='es'?'EN':'ES';
+  document.querySelectorAll('[data-es]').forEach(el=>{
+    el.textContent=lang==='es'?el.dataset.es:el.dataset.en;
+  });
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────
+function toast(msg,type='ok'){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className=type; t.style.display='block';
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>t.style.display='none',3000);
+}
+
+// ── AUTH ──────────────────────────────────────────────────────────────
+function showTab(tab){
+  document.getElementById('form-login').style.display=tab==='login'?'block':'none';
+  document.getElementById('form-register').style.display=tab==='register'?'block':'none';
+  document.getElementById('tab-login').classList.toggle('active',tab==='login');
+  document.getElementById('tab-register').classList.toggle('active',tab==='register');
+  document.getElementById('auth-error').style.display='none';
+  document.getElementById('auth-lockout').style.display='none';
+}
+
+function showAuthError(msg){
+  const el=document.getElementById('auth-error');
+  el.textContent=msg; el.style.display='block';
+}
+
+async function doLogin(){
+  if(!checkAuthRate()) return;
+  const email=document.getElementById('login-email').value.trim();
+  const pass=document.getElementById('login-pass').value;
+  if(!email||!pass){showAuthError('Completa todos los campos');return;}
+  if(email.length>254||pass.length>128){showAuthError('Datos inválidos');return;}
+  const btn=document.getElementById('btn-login');
+  btn.disabled=true; btn.textContent='...';
+  const {error}=await sb.auth.signInWithPassword({email,password:pass});
+  btn.disabled=false; btn.textContent=lang==='es'?'Iniciar sesión':'Sign in';
+  if(error){recordAuthFail();showAuthError(error.message);}
+  else{
+    document.getElementById('auth-lockout').style.display='none';
+    authAttempts=[];
+  }
+}
+
+async function doRegister(){
+  if(!checkAuthRate()) return;
+  const name=document.getElementById('reg-name').value.trim();
+  const org=document.getElementById('reg-org').value.trim();
+  const email=document.getElementById('reg-email').value.trim();
+  const pass=document.getElementById('reg-pass').value;
+  if(!name||!org||!email||!pass){showAuthError('Completa todos los campos');return;}
+  if(pass.length<8){showAuthError('Contraseña mínimo 8 caracteres');return;}
+  const btn=document.getElementById('btn-register');
+  btn.disabled=true; btn.textContent='...';
+  const {error}=await sb.auth.signUp({email,password:pass,options:{data:{full_name:name,organization_name:org}}});
+  btn.disabled=false; btn.textContent=lang==='es'?'Crear cuenta':'Create account';
+  if(error){recordAuthFail();showAuthError(error.message);return;}
+  toast('Cuenta creada. Iniciando sesión...','ok');
+  await doLogin();
+}
+
+async function doLogout(){
+  await sb.auth.signOut();
+  document.getElementById('app').style.display='none';
+  document.getElementById('auth-screen').style.display='flex';
+}
+
+// ── SESSION ───────────────────────────────────────────────────────────
+sb.auth.onAuthStateChange(async(event,session)=>{
+  if(session?.user){
+    currentUser=session.user;
+    await loadProfile();
+    document.getElementById('auth-screen').style.display='none';
+    document.getElementById('app').style.display='block';
+    loadDashboard(); loadProjects();
+  } else {
+    currentUser=null; currentProfile=null;
+    document.getElementById('auth-screen').style.display='flex';
+    document.getElementById('app').style.display='none';
+  }
+});
+
+sb.auth.getSession().then(({data:{session}})=>{
+  if(!session) document.getElementById('auth-screen').style.display='flex';
+});
+
+async function loadProfile(){
+  const {data}=await sb.from('profiles').select('*').eq('id',currentUser.id).single();
+  currentProfile=data;
+  if(data){
+    const initials=(data.full_name||currentUser.email).substring(0,2).toUpperCase();
+    document.getElementById('user-avatar').textContent=initials;
+    document.getElementById('user-name').textContent=esc(data.full_name||currentUser.email);
+    document.getElementById('user-role').textContent=esc(data.role||'member');
+  }
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────
+function showPage(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  const nav=document.getElementById('nav-'+page);
+  if(nav) nav.classList.add('active');
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────
+async function loadDashboard(){
+  if(!currentProfile?.organization_id) return;
+  const {data}=await sb.from('projects').select('*')
+    .eq('organization_id',currentProfile.organization_id)
+    .order('created_at',{ascending:false});
+  projects=data||[];
+  const activos=projects.filter(p=>p.status==='activo').length;
+  const entregados=projects.filter(p=>p.status==='entregado').length;
+  const avgProg=projects.length?Math.round(projects.reduce((a,p)=>a+calcTotal(p),0)/projects.length):0;
+  document.getElementById('stat-total').textContent=projects.length;
+  document.getElementById('stat-activos').textContent=activos;
+  document.getElementById('stat-entregados').textContent=entregados;
+  document.getElementById('stat-promedio').textContent=avgProg+'%';
+  const recent=projects.slice(0,5);
+  const listEl=document.getElementById('dash-projects-list');
+  if(!recent.length){
+    listEl.innerHTML='<p style="color:var(--muted);text-align:center;padding:20px">Sin proyectos aún</p>';
+    return;
+  }
+  listEl.innerHTML=`<table class="data-table"><thead><tr>
+    <th>Proyecto</th><th>Municipio</th><th>Estado</th><th>Avance</th>
+  </tr></thead><tbody>
+  ${recent.map(p=>`<tr style="cursor:pointer" onclick="openProject('${esc(p.id)}')">
+    <td style="font-weight:500">${esc(p.name)}</td>
+    <td>${esc(p.municipality||'—')}</td>
+    <td><span class="badge badge-${esc(p.status)}">${esc(p.status)}</span></td>
+    <td><div style="display:flex;align-items:center;gap:8px">
+      <div class="progress-bar" style="width:100px"><div class="progress-fill" style="width:${calcTotal(p)}%"></div></div>
+      <span style="font-size:12px;font-weight:600;color:var(--teal)">${calcTotal(p)}%</span>
+    </div></td>
+  </tr>`).join('')}</tbody></table>`;
+}
+
+// ── PROJECTS ──────────────────────────────────────────────────────────
+function calcTotal(p){
+  if(p.progress_total!=null) return p.progress_total;
+  const fields=['progress_field','progress_gnss','progress_optical','progress_plans','progress_report','progress_delivery'];
+  return Math.round(fields.reduce((a,f)=>a+(p[f]||0),0)/fields.length);
+}
+
+async function loadProjects(){
+  if(!currentProfile?.organization_id) return;
+  const {data}=await sb.from('projects').select('*')
+    .eq('organization_id',currentProfile.organization_id)
+    .order('created_at',{ascending:false});
+  projects=data||[];
+  document.getElementById('projects-count').textContent=
+    `${projects.length} proyecto${projects.length!==1?'s':''}`;
+  renderProjectsGrid();
+  if(projectView==='kanban') renderKanban();
+}
+
+function renderProjectsGrid(){
+  const grid=document.getElementById('projects-grid');
+  if(!projects.length){
+    grid.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--muted)">
+      <p style="margin-bottom:12px">Sin proyectos aún</p>
+      <button class="btn btn-teal" onclick="openProjectModal()">Crear primer proyecto</button>
+    </div>`;
+    return;
+  }
+  grid.innerHTML=projects.map(p=>{
+    const total=calcTotal(p);
+    return `<div class="project-card" onclick="openProject('${esc(p.id)}')">
+      <div class="pc-header">
+        <div class="pc-name">${esc(p.name)}</div>
+        <span class="badge badge-${esc(p.status)}">${esc(p.status)}</span>
+      </div>
+      <div class="pc-meta">
+        ${p.catastral_code?`<div>Catastral: ${esc(p.catastral_code)}</div>`:''}
+        ${p.municipality?`<div>${esc(p.municipality)}</div>`:''}
+        <div>${new Date(p.created_at).toLocaleDateString('es-CO')}</div>
+      </div>
+      <div>
+        <div class="pc-pct"><span style="color:var(--muted);font-size:12px">Avance</span><span style="font-weight:700;color:var(--teal)">${total}%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${total}%"></div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── KANBAN ────────────────────────────────────────────────────────────
+function toggleProjectView(v){
+  projectView=v;
+  document.getElementById('view-grid-btn').classList.toggle('active',v==='grid');
+  document.getElementById('view-kanban-btn').classList.toggle('active',v==='kanban');
+  document.getElementById('projects-grid').style.display=v==='grid'?'grid':'none';
+  document.getElementById('projects-kanban').style.display=v==='kanban'?'grid':'none';
+  if(v==='kanban') renderKanban();
+}
+
+function renderKanban(){
+  const cols={activo:[],entregado:[],archivado:[]};
+  projects.forEach(p=>{(cols[p.status]||cols.activo).push(p);});
+  ['activo','entregado','archivado'].forEach(status=>{
+    const items=cols[status];
+    document.getElementById('k-count-'+status).textContent=items.length;
+    document.getElementById('kanban-'+status).innerHTML=items.length
+      ? items.map(p=>`
+        <div class="kanban-card" draggable="true"
+          ondragstart="kanbanDragStart(event,'${esc(p.id)}')"
+          onclick="openProject('${esc(p.id)}')">
+          <div style="font-weight:600;font-size:13px;margin-bottom:4px">${esc(p.name)}</div>
+          ${p.municipality?`<div style="font-size:11px;color:var(--muted)">${esc(p.municipality)}</div>`:''}
+          <div style="margin-top:8px">
+            <div class="progress-bar"><div class="progress-fill" style="width:${calcTotal(p)}%"></div></div>
+            <span style="font-size:11px;color:var(--teal);font-weight:600">${calcTotal(p)}%</span>
+          </div>
+        </div>`).join('')
+      : '<div style="color:var(--muted);font-size:12px;text-align:center;padding:20px">Sin proyectos</div>';
+  });
+}
+
+function kanbanDragStart(e,id){draggedProjectId=id;e.dataTransfer.effectAllowed='move';}
+function kanbanDragOver(e){e.preventDefault();e.currentTarget.classList.add('drag-over');}
+function kanbanDragLeave(e){e.currentTarget.classList.remove('drag-over');}
+async function kanbanDrop(e,status){
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if(!draggedProjectId) return;
+  const {error}=await sb.from('projects').update({status}).eq('id',draggedProjectId);
+  if(!error){
+    const p=projects.find(x=>x.id===draggedProjectId);
+    if(p) p.status=status;
+    renderKanban();
+    renderProjectsGrid();
+    loadDashboard();
+    toast('Estado actualizado','ok');
+  }
+  draggedProjectId=null;
+}
+
+// ── PROJECT MODAL ─────────────────────────────────────────────────────
+function openProjectModal(){document.getElementById('project-modal').classList.add('open');}
+function closeProjectModal(){
+  document.getElementById('project-modal').classList.remove('open');
+  ['pm-name','pm-catastral','pm-municipio','pm-dpto','pm-norma','pm-email','pm-cliente','pm-notas']
+    .forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+}
+
+async function saveProject(){
+  const name=document.getElementById('pm-name').value.trim();
+  if(!name){toast('Nombre requerido','err');return;}
+  if(!currentProfile?.organization_id){toast('Sin organización','err');return;}
+  const {error}=await sb.from('projects').insert({
+    organization_id:currentProfile.organization_id,
+    name, catastral_code:document.getElementById('pm-catastral').value,
+    municipality:document.getElementById('pm-municipio').value,
+    department:document.getElementById('pm-dpto').value,
+    local_norm:document.getElementById('pm-norma').value,
+    client_email:document.getElementById('pm-email').value,
+    client_name:document.getElementById('pm-cliente').value,
+    notes:document.getElementById('pm-notas').value,
+    status:'activo', created_by:currentUser.id
+  });
+  if(error){toast(error.message,'err');return;}
+  toast('Proyecto creado','ok');
+  closeProjectModal(); loadProjects(); loadDashboard();
+}
+
+// ── PROJECT DETAIL ────────────────────────────────────────────────────
+async function openProject(id){
+  const p=projects.find(x=>x.id===id);
+  if(!p) return;
+  currentProject=p;
+  document.getElementById('detail-name').textContent=esc(p.name);
+  document.getElementById('detail-meta').textContent=[p.catastral_code,p.municipality].filter(Boolean).join(' · ');
+  document.getElementById('info-catastral').textContent=esc(p.catastral_code||'—');
+  document.getElementById('info-municipio').textContent=esc(p.municipality||'—');
+  document.getElementById('info-norma').textContent=esc(p.local_norm||'Res. IGAC 643/2018');
+  document.getElementById('info-cliente').textContent=esc(p.client_name||p.client_email||'—');
+  document.getElementById('info-fecha').textContent=new Date(p.created_at).toLocaleDateString('es-CO');
+  document.getElementById('info-local-norm').textContent=esc(p.local_norm||'');
+  document.getElementById('detail-status-badge').className='badge badge-'+p.status;
+  document.getElementById('detail-status-badge').textContent=p.status;
+  document.getElementById('detail-status-select').value=p.status;
+  // Reset tabs
+  showProjectTab('progress');
+  renderSliders(p);
+  // Reset doc result
+  document.getElementById('doc-result').style.display='none';
+  document.getElementById('doc-loading').style.display='none';
+  document.getElementById('doc-file-input').value='';
+  showPage('project-detail');
+  document.getElementById('nav-projects').classList.add('active');
+}
+
+const STAGES=[
+  {key:'progress_field',es:'Campo',en:'Field'},
+  {key:'progress_gnss',es:'Procesamiento GNSS',en:'GNSS Processing'},
+  {key:'progress_optical',es:'Procesamiento óptico',en:'Optical Processing'},
+  {key:'progress_plans',es:'Planos',en:'Plans'},
+  {key:'progress_report',es:'Informe técnico',en:'Technical report'},
+  {key:'progress_delivery',es:'Entregables',en:'Deliverables'},
+];
+
+function renderSliders(p){
+  document.getElementById('progress-sliders').innerHTML=STAGES.map(s=>`
+    <div class="slider-group">
+      <div class="slider-header">
+        <span class="slider-label">${lang==='es'?s.es:s.en}</span>
+        <span class="slider-pct" id="lbl-${s.key}">${p[s.key]||0}%</span>
+      </div>
+      <input type="range" min="0" max="100" step="1" value="${p[s.key]||0}"
+        oninput="updateSlider('${s.key}',this.value)"
+        onchange="saveSlider('${s.key}',this.value)"/>
+    </div>`).join('');
+  updateTotalBar(p);
+}
+
+function updateSlider(key,val){
+  document.getElementById('lbl-'+key).textContent=val+'%';
+  currentProject[key]=parseInt(val);
+  updateTotalBar(currentProject);
+}
+
+let sliderTimer=null;
+function saveSlider(key,val){
+  clearTimeout(sliderTimer);
+  sliderTimer=setTimeout(async()=>{
+    const update={[key]:parseInt(val)};
+    const total=Math.round(STAGES.reduce((a,s)=>a+(currentProject[s.key]||0),0)/STAGES.length);
+    update.progress_total=total;
+    const {error}=await sb.from('projects').update(update).eq('id',currentProject.id);
+    if(!error){currentProject.progress_total=total;toast('Guardado','ok');loadProjects();loadDashboard();}
+  },600);
+}
+
+function updateTotalBar(p){
+  const total=Math.round(STAGES.reduce((a,s)=>a+(p[s.key]||0),0)/STAGES.length);
+  document.getElementById('total-pct').textContent=total+'%';
+  document.getElementById('total-bar').style.width=total+'%';
+}
+
+async function updateProjectStatus(){
+  const newStatus=document.getElementById('detail-status-select').value;
+  const {error}=await sb.from('projects').update({status:newStatus}).eq('id',currentProject.id);
+  if(!error){
+    currentProject.status=newStatus;
+    document.getElementById('detail-status-badge').className='badge badge-'+newStatus;
+    document.getElementById('detail-status-badge').textContent=newStatus;
+    toast('Estado actualizado','ok');
+    loadProjects(); loadDashboard();
+  }
+}
+
+// ── PROJECT TABS ──────────────────────────────────────────────────────
+function showProjectTab(tab){
+  document.querySelectorAll('.proj-tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.proj-tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('ptab-'+tab).classList.add('active');
+  document.getElementById('ppanel-'+tab).classList.add('active');
+  if(tab==='history') loadCalcHistory();
+}
+
+// ── CALC HISTORY ──────────────────────────────────────────────────────
+async function loadCalcHistory(){
+  if(!currentUser) return;
+  const el=document.getElementById('calc-history-list');
+  el.innerHTML='<div class="loading-full"><div class="spinner"></div></div>';
+  const {data}=await sb.from('calculations').select('*')
+    .eq('user_id',currentUser.id)
+    .order('created_at',{ascending:false}).limit(30);
+  if(!data||!data.length){
+    el.innerHTML='<p style="color:var(--muted);text-align:center;padding:20px">Sin cálculos guardados</p>';
+    return;
+  }
+  el.innerHTML=`<table class="data-table"><thead><tr>
+    <th>Fecha</th><th>Tipo</th><th>Vértices</th><th>Precisión</th><th>Estado</th>
+  </tr></thead><tbody>
+  ${data.map(c=>`<tr>
+    <td>${new Date(c.created_at).toLocaleDateString('es-CO')}</td>
+    <td>${esc(c.type||'poligonal')}</td>
+    <td>${c.input_data?.vertices||'—'}</td>
+    <td>1 : ${(c.precision_ratio||0).toLocaleString('es-CO')}</td>
+    <td>${c.meets_tolerance
+      ?'<span class="badge badge-ok">✓ Cumple</span>'
+      :'<span class="badge badge-err">✗ Revisar</span>'}</td>
+  </tr>`).join('')}</tbody></table>`;
+}
+
+// ── PDF REPORT ────────────────────────────────────────────────────────
+function generatePDF(){
+  const p=currentProject; if(!p) return;
+  const stages=STAGES.map(s=>({label:lang==='es'?s.es:s.en,val:p[s.key]||0}));
+  const total=calcTotal(p);
+  document.getElementById('print-report').innerHTML=`
+    <div class="print-header">
+      <div>
+        <h1>${esc(p.name)}</h1>
+        <p style="color:#666;font-size:12px">Ruiz Bernal Topografía SAS — Informe técnico</p>
+      </div>
+      <div style="text-align:right;font-size:11px;color:#888">
+        <div>${new Date().toLocaleDateString('es-CO')}</div>
+        <div>Res. IGAC 643/2018 / MAGNA-SIRGAS</div>
+      </div>
+    </div>
+    <div class="print-section">
+      <h3>Información del proyecto</h3>
+      <table class="print-table">
+        <tr><td>Código catastral</td><td>${esc(p.catastral_code||'—')}</td></tr>
+        <tr><td>Municipio</td><td>${esc(p.municipality||'—')}</td></tr>
+        <tr><td>Departamento</td><td>${esc(p.department||'—')}</td></tr>
+        <tr><td>Cliente</td><td>${esc(p.client_name||p.client_email||'—')}</td></tr>
+        <tr><td>Normativa</td><td>${esc(p.local_norm||'Res. IGAC 643/2018')}</td></tr>
+        <tr><td>Estado</td><td><strong>${esc(p.status)}</strong></td></tr>
+        <tr><td>Avance total</td><td><strong>${total}%</strong></td></tr>
+      </table>
+    </div>
+    <div class="print-section">
+      <h3>Avance por etapa</h3>
+      <table class="print-table">
+        ${stages.map(s=>`<tr>
+          <td>${esc(s.label)}</td>
+          <td>
+            <span class="print-bar"><span class="print-bar-fill" style="width:${s.val}%;display:block"></span></span>
+          </td>
+          <td style="text-align:right;font-weight:700;width:45px">${s.val}%</td>
+        </tr>`).join('')}
+      </table>
+    </div>
+    ${p.notes?`<div class="print-section"><h3>Notas</h3><p style="font-size:12px">${esc(p.notes)}</p></div>`:''}
+    <div class="print-footer">
+      Generado por TopoSaaS · Ruiz Bernal Topografía SAS · ${new Date().toLocaleString('es-CO')}
+    </div>`;
+  window.print();
+}
+
+// ── AI DOCUMENTS ──────────────────────────────────────────────────────
+function docDragOver(e){e.preventDefault();document.getElementById('doc-drop-zone').classList.add('drag-over');}
+function docDragLeave(e){document.getElementById('doc-drop-zone').classList.remove('drag-over');}
+function docDrop(e){
+  e.preventDefault();
+  document.getElementById('doc-drop-zone').classList.remove('drag-over');
+  const file=e.dataTransfer.files[0];
+  if(file){
+    // assign to file input and trigger
+    const dt=new DataTransfer(); dt.items.add(file);
+    document.getElementById('doc-file-input').files=dt.files;
+    uploadDocument();
+  }
+}
+
+async function uploadDocument(){
+  const fileInput=document.getElementById('doc-file-input');
+  const extractionType=document.getElementById('doc-extract-type').value;
+  const file=fileInput.files[0];
+  if(!file){toast('Selecciona un archivo','err');return;}
+  if(file.size>10*1024*1024){toast('Máximo 10 MB','err');return;}
+  const allowed=['application/pdf','image/png','image/jpeg','image/webp'];
+  if(!allowed.includes(file.type)){toast('Solo PDF, PNG, JPG o WEBP','err');return;}
+
+  document.getElementById('doc-loading').style.display='flex';
+  document.getElementById('doc-result').style.display='none';
+
+  try{
+    const base64=await fileToBase64(file);
+    const resp=await fetch('/.netlify/functions/claude-proxy',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({fileBase64:base64,mediaType:file.type,extractionType})
+    });
+    if(!resp.ok){const e=await resp.json();throw new Error(e.error||'Error en el servidor');}
+    const data=await resp.json();
+    window._lastDocData=data;
+    document.getElementById('doc-result-pre').textContent=JSON.stringify(data,null,2);
+    document.getElementById('doc-result').style.display='block';
+    document.getElementById('doc-apply-btn').style.display=
+      extractionType==='project'?'inline-flex':'none';
+    toast('Documento analizado','ok');
+  }catch(err){
+    toast(err.message||'Error procesando documento','err');
+  }finally{
+    document.getElementById('doc-loading').style.display='none';
+  }
+}
+
+function fileToBase64(file){
+  return new Promise((resolve,reject)=>{
+    const r=new FileReader();
+    r.onload=()=>resolve(r.result.split(',')[1]);
+    r.onerror=reject;
+    r.readAsDataURL(file);
+  });
+}
+
+async function applyDocDataToProject(){
+  const data=window._lastDocData; if(!data||!currentProject) return;
+  const update={};
+  if(data.catastral_code) update.catastral_code=data.catastral_code;
+  if(data.municipality) update.municipality=data.municipality;
+  if(data.department) update.department=data.department;
+  if(data.client_name) update.client_name=data.client_name;
+  if(data.client_email) update.client_email=data.client_email;
+  if(data.local_norm) update.local_norm=data.local_norm;
+  if(data.notes) update.notes=(currentProject.notes||'')+'\n[IA] '+data.notes;
+  if(!Object.keys(update).length){toast('No se encontraron datos aplicables','err');return;}
+  const {error}=await sb.from('projects').update(update).eq('id',currentProject.id);
+  if(!error){
+    Object.assign(currentProject,update);
+    document.getElementById('info-catastral').textContent=esc(currentProject.catastral_code||'—');
+    document.getElementById('info-municipio').textContent=esc(currentProject.municipality||'—');
+    document.getElementById('info-cliente').textContent=esc(currentProject.client_name||currentProject.client_email||'—');
+    toast('Datos aplicados al proyecto','ok');
+    loadProjects();
+  }
+}
+
+// ── CLIENTS ───────────────────────────────────────────────────────────
+async function loadClients(){
+  if(!currentProfile?.organization_id) return;
+  const {data}=await sb.from('clients').select('*')
+    .eq('organization_id',currentProfile.organization_id)
+    .order('name');
+  clients=data||[];
+  renderClients();
+}
+
+function renderClients(){
+  document.getElementById('clients-count').textContent=
+    `${clients.length} cliente${clients.length!==1?'s':''}`;
+  const grid=document.getElementById('clients-grid');
+  if(!clients.length){
+    grid.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--muted)">
+      <p style="margin-bottom:12px">Sin clientes aún</p>
+      <button class="btn btn-teal" onclick="openClientModal()">Agregar primer cliente</button>
+    </div>`;
+    return;
+  }
+  grid.innerHTML=clients.map(c=>`
+    <div class="project-card">
+      <div class="pc-header">
+        <div>
+          <div style="width:36px;height:36px;border-radius:50%;background:var(--teal-l);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--teal);margin-bottom:8px">
+            ${esc((c.name||'?').substring(0,2).toUpperCase())}
+          </div>
+          <div class="pc-name">${esc(c.name)}</div>
+        </div>
+        <button class="btn btn-sm btn-danger" onclick="deleteClient('${esc(c.id)}')" style="padding:4px 8px">×</button>
+      </div>
+      <div class="pc-meta">
+        ${c.email?`<div>✉ ${esc(c.email)}</div>`:''}
+        ${c.phone?`<div>📞 ${esc(c.phone)}</div>`:''}
+        ${c.id_number?`<div>ID: ${esc(c.id_number)}</div>`:''}
+        ${c.address?`<div style="color:var(--muted)">${esc(c.address)}</div>`:''}
+      </div>
+    </div>`).join('');
+}
+
+function openClientModal(){document.getElementById('client-modal').classList.add('open');}
+function closeClientModal(){
+  document.getElementById('client-modal').classList.remove('open');
+  ['cm-name','cm-email','cm-phone','cm-id','cm-address','cm-notes']
+    .forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+}
+
+async function saveClient(){
+  const name=document.getElementById('cm-name').value.trim();
+  if(!name){toast('Nombre requerido','err');return;}
+  if(!currentProfile?.organization_id) return;
+  const {error}=await sb.from('clients').insert({
+    organization_id:currentProfile.organization_id,
+    created_by:currentUser.id,
+    name,
+    email:document.getElementById('cm-email').value,
+    phone:document.getElementById('cm-phone').value,
+    id_number:document.getElementById('cm-id').value,
+    address:document.getElementById('cm-address').value,
+    notes:document.getElementById('cm-notes').value
+  });
+  if(error){toast(error.message,'err');return;}
+  toast('Cliente guardado','ok');
+  closeClientModal(); loadClients();
+}
+
+async function deleteClient(id){
+  if(!confirm('¿Eliminar este cliente?')) return;
+  const {error}=await sb.from('clients').delete().eq('id',id);
+  if(!error){toast('Cliente eliminado','ok');loadClients();}
+  else toast(error.message,'err');
+}
+
+// ── CALCULATOR ────────────────────────────────────────────────────────
+function dms(deg){
+  const sign=deg<0?'-':'', abs=Math.abs(deg);
+  const d=Math.floor(abs), mf=(abs-d)*60, mi=Math.floor(mf);
+  const sc=((mf-mi)*60).toFixed(1);
+  return `${sign}${d}°${String(mi).padStart(2,'0')}'${String(sc).padStart(4,'0')}"`;
+}
+
+function addVertex(est='',pto='',g='',m='',s='',dist=''){
+  vtxCount++;
+  const n=vtxCount;
+  const tr=document.createElement('tr');
+  tr.id=`vr-${n}`;
+  tr.innerHTML=`
+    <td style="color:var(--muted);font-size:11px;width:28px">${n}</td>
+    <td><input id="ve-${n}" value="${esc(est)}" placeholder="GPS2" style="width:70px" maxlength="20"/></td>
+    <td><input id="vp-${n}" value="${esc(pto)}" placeholder="DEL1" style="width:70px" maxlength="20"/></td>
+    <td><input id="vg-${n}" type="number" value="${g}" min="0" max="359" style="width:48px"/></td>
+    <td><input id="vm-${n}" type="number" value="${m}" min="0" max="59" style="width:44px"/></td>
+    <td><input id="vs-${n}" type="number" value="${s}" min="0" max="59.99" step="0.01" style="width:48px"/></td>
+    <td><input id="vd-${n}" type="number" value="${dist}" step="0.001" style="width:72px"/></td>
+    <td><span id="vad-${n}" style="color:var(--teal);font-size:11px">—</span></td>
+    <td><span id="vaz-${n}" style="color:var(--purp);font-size:11px">—</span></td>
+    <td><span id="vpn-${n}" style="color:var(--teal-d);font-size:11px">—</span></td>
+    <td><span id="vpe-${n}" style="color:var(--teal-d);font-size:11px">—</span></td>`;
+  document.getElementById('vtbody').appendChild(tr);
+}
+
+function clearVertices(){
+  document.getElementById('vtbody').innerHTML='';
+  vtxCount=0;
+  document.getElementById('calc-results').style.display='none';
+}
+
+function calcPoligonal(){
+  const tipo=document.getElementById('calc-tipo').value;
+  const azIni=parseFloat(document.getElementById('calc-az-g').value||0)
+    +parseFloat(document.getElementById('calc-az-m').value||0)/60
+    +parseFloat(document.getElementById('calc-az-s').value||0)/3600;
+  const n0=parseFloat(document.getElementById('calc-norte-ini').value||0);
+  const e0=parseFloat(document.getElementById('calc-este-ini').value||0);
+  const verts=[];
+  for(let i=1;i<=vtxCount;i++){
+    const g=parseFloat(document.getElementById(`vg-${i}`)?.value||0);
+    const mi=parseFloat(document.getElementById(`vm-${i}`)?.value||0);
+    const s=parseFloat(document.getElementById(`vs-${i}`)?.value||0);
+    const dist=parseFloat(document.getElementById(`vd-${i}`)?.value||0);
+    const est=document.getElementById(`ve-${i}`)?.value||`P${i}`;
+    if(!dist&&g===0&&mi===0) continue;
+    verts.push({i,est,ang:g+mi/60+s/3600,dist});
+  }
+  if(verts.length<3){toast('Mínimo 3 vértices','err');return;}
+  const n=verts.length;
+  const sumAng=verts.reduce((a,v)=>a+v.ang,0);
+  const teorica=(n-2)*180;
+  const errorAng=sumAng-teorica;
+  const corr=-errorAng/n;
+  const tolSeg=10*Math.sqrt(n), tolGrad=tolSeg/3600;
+  const cumple=Math.abs(errorAng)<=tolGrad;
+  let azActual=azIni, sumDist=0, sumPN=0, sumPE=0;
+  const proyN=[], proyE=[];
+  const coords=[{est:document.getElementById('calc-punto-ini').value||'P0',N:n0,E:e0}];
+  verts.forEach(v=>{
+    const angCorr=v.ang+corr;
+    if(tipo==='D') azActual=azActual+angCorr-180;
+    else azActual=azActual-angCorr+180;
+    while(azActual>=360) azActual-=360;
+    while(azActual<0) azActual+=360;
+    const pN=Math.cos(azActual*Math.PI/180)*v.dist;
+    const pE=Math.sin(azActual*Math.PI/180)*v.dist;
+    proyN.push(pN); proyE.push(pE);
+    sumDist+=v.dist; sumPN+=pN; sumPE+=pE;
+    document.getElementById(`vad-${v.i}`).textContent=v.ang.toFixed(4);
+    document.getElementById(`vaz-${v.i}`).textContent=dms(azActual);
+    document.getElementById(`vpn-${v.i}`).textContent=pN.toFixed(3);
+    document.getElementById(`vpe-${v.i}`).textContent=pE.toFixed(3);
+  });
+  const errLin=Math.sqrt(sumPN*sumPN+sumPE*sumPE);
+  const precision=errLin>0?Math.round(sumDist/errLin):999999;
+  let nAcum=n0, eAcum=e0;
+  verts.forEach((v,idx)=>{
+    const cN=-sumPN*v.dist/sumDist, cE=-sumPE*v.dist/sumDist;
+    nAcum+=proyN[idx]+cN; eAcum+=proyE[idx]+cE;
+    coords.push({est:v.est,N:nAcum,E:eAcum});
+  });
+  document.getElementById('r-error-ang').textContent=dms(errorAng);
+  document.getElementById('r-tolerancia').textContent=`±${tolSeg.toFixed(1)}"`;
+  document.getElementById('r-estado').innerHTML=cumple
+    ?`<span class="badge badge-ok">✓ Cumple</span>`
+    :`<span class="badge badge-err">✗ Revisar</span>`;
+  document.getElementById('r-error-lin').textContent=errLin.toFixed(4)+' m';
+  document.getElementById('r-precision').textContent='1 : '+precision.toLocaleString('es-CO');
+  document.getElementById('r-nvert').textContent=n;
+  document.getElementById('coords-body').innerHTML=coords.map(c=>`<tr>
+    <td style="font-weight:600">${esc(c.est)}</td>
+    <td>${c.N.toFixed(3)}</td><td>${c.E.toFixed(3)}</td>
+    <td style="font-family:monospace;font-size:11px;color:var(--muted)">POINT ${c.E.toFixed(3)},${c.N.toFixed(3)}</td>
+  </tr>`).join('');
+  document.getElementById('calc-results').style.display='block';
+  window._lastCalcCoords=coords;
+  window._lastCalcError={ang:errorAng,lin:errLin,precision,cumple};
+}
+
+function copyAutocad(){
+  const rows=document.querySelectorAll('#coords-body tr');
+  let cmds='';
+  rows.forEach(r=>{const tds=r.querySelectorAll('td');if(tds[3])cmds+=tds[3].textContent+'\n';});
+  navigator.clipboard.writeText(cmds).then(()=>toast('Comandos copiados','ok'));
+}
+
+async function saveCalcToSupabase(){
+  if(!currentProfile?.organization_id){toast('Inicia sesión primero','err');return;}
+  const coords=window._lastCalcCoords, err=window._lastCalcError;
+  if(!coords){toast('Primero calcula la poligonal','err');return;}
+  const {error}=await sb.from('calculations').insert({
+    user_id:currentUser.id, type:'poligonal',
+    input_data:{vertices:vtxCount,tipo:document.getElementById('calc-tipo').value},
+    output_data:{coords,error:err},
+    precision_ratio:err.precision, meets_tolerance:err.cumple
+  });
+  if(error){toast(error.message,'err');return;}
+  toast('Cálculo guardado','ok');
+}
+
+// ── QUOTER ────────────────────────────────────────────────────────────
+function addQuoteItem(desc='',unit='Global',qty=1,price=0){
+  quoteRows++;
+  const n=quoteRows;
+  const tr=document.createElement('tr');
+  tr.id=`qr-${n}`;
+  tr.innerHTML=`
+    <td><input id="qd-${n}" value="${esc(desc)}" placeholder="Levantamiento topográfico" style="width:100%" oninput="calcQuote()" maxlength="300"/></td>
+    <td><input id="qu-${n}" value="${esc(unit)}" style="width:70px" oninput="calcQuote()" maxlength="30"/></td>
+    <td><input id="qq-${n}" type="number" value="${qty}" min="1" step="0.01" style="width:60px" oninput="calcQuote()"/></td>
+    <td><input id="qp-${n}" type="number" value="${price}" min="0" step="1000" style="width:110px" oninput="calcQuote()"/></td>
+    <td><button class="btn btn-sm btn-danger" onclick="document.getElementById('qr-${n}').remove();calcQuote()" style="padding:4px 8px">×</button></td>`;
+  document.getElementById('quote-body').appendChild(tr);
+  calcQuote();
+}
+
+function calcQuote(){
+  let sub=0;
+  for(let i=1;i<=quoteRows;i++){
+    const qty=parseFloat(document.getElementById(`qq-${i}`)?.value||0);
+    const price=parseFloat(document.getElementById(`qp-${i}`)?.value||0);
+    sub+=qty*price;
+  }
+  const aiu=(parseFloat(document.getElementById('q-aiu')?.value||25))/100;
+  const aiuVal=sub*aiu, total=sub+aiuVal;
+  const fmt=v=>'$ '+Math.round(v).toLocaleString('es-CO');
+  document.getElementById('qt-sub').textContent=fmt(sub);
+  document.getElementById('qt-aiu').textContent=fmt(aiuVal);
+  document.getElementById('qt-total').textContent=fmt(total);
+}
+
+function generateQuotePrompt(){
+  const cliente=document.getElementById('q-cliente').value||'el cliente';
+  const trabajo=document.getElementById('q-trabajo').value||'levantamiento topográfico';
+  const municipio=document.getElementById('q-municipio').value||'';
+  const aiu=document.getElementById('q-aiu').value;
+  const total=document.getElementById('qt-total').textContent;
+  const validez=document.getElementById('q-validez').value;
+  const items=[];
+  for(let i=1;i<=quoteRows;i++){
+    const d=document.getElementById(`qd-${i}`)?.value;
+    const q=document.getElementById(`qq-${i}`)?.value;
+    const u=document.getElementById(`qu-${i}`)?.value;
+    const p=document.getElementById(`qp-${i}`)?.value;
+    if(d) items.push(`${d} (${q} ${u} x $${parseInt(p).toLocaleString('es-CO')} COP)`);
+  }
+  const prompt=`Genera una propuesta comercial formal para topografía en Colombia:\n- Cliente: ${cliente}\n- Trabajo: ${trabajo}${municipio?'\n- Municipio: '+municipio:''}\n- Ítems: ${items.join(', ')}\n- AIU: ${aiu}%\n- Total: ${total}\n- Validez: ${validez} días\nIncluye presentación de Ruiz Bernal Topografía SAS, alcance, condiciones de pago (50% anticipado, 50% entrega), y texto legal estándar según Res. IGAC 643/2018.`;
+  navigator.clipboard.writeText(prompt).then(()=>toast('Prompt copiado — pégalo en Claude','ok'));
+}
+
+async function saveQuote(){
+  if(!currentProfile?.organization_id){toast('Inicia sesión','err');return;}
+  const items=[];
+  for(let i=1;i<=quoteRows;i++){
+    const d=document.getElementById(`qd-${i}`)?.value;
+    if(d) items.push({
+      desc:d,unit:document.getElementById(`qu-${i}`)?.value,
+      qty:document.getElementById(`qq-${i}`)?.value,
+      price:document.getElementById(`qp-${i}`)?.value
+    });
+  }
+  const {error}=await sb.from('quotes').insert({
+    organization_id:currentProfile.organization_id,
+    created_by:currentUser.id,
+    client_name:document.getElementById('q-cliente').value,
+    work_type:document.getElementById('q-trabajo').value,
+    municipality:document.getElementById('q-municipio').value,
+    items, aiu_pct:parseFloat(document.getElementById('q-aiu').value),
+    total_cop:parseFloat(document.getElementById('qt-total').textContent.replace(/[^0-9]/g,''))
+  });
+  if(error){toast(error.message,'err');return;}
+  toast('Cotización guardada','ok');
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────
+document.getElementById('q-fecha').value=new Date().toISOString().split('T')[0];
+addVertex('GPS2','DEL1',0,46,32,120.07);
+addVertex('DEL1','GPS1',4,38,31,17.209);
+addVertex('GPS1','GPS2',174,35,18,102.925);
+addQuoteItem('Levantamiento topográfico predial','Ha',1,350000);
+addQuoteItem('Procesamiento y planos','Global',1,250000);
+addQuoteItem('Informe técnico','Global',1,150000);
+</script>
+</body>
+</html>
